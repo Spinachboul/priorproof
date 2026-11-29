@@ -318,6 +318,15 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.client.post(f"/api/cases/{cid}/simulate-submission").status_code, 409)
         self.assertEqual(self.anonymous.get(f"/api/cases/{cid}").status_code, 401)
 
+    def test_admission_conflict_survives_ollama_omitting_both_dates(self):
+        cid = self.create_case()
+        self.upload(cid, pdf_bytes("Admission date: 26 November 2026", "Admission date: 27 November 2026")).raise_for_status()
+        with patch.dict(os.environ, {"AI_PROVIDER": "ollama"}), patch("app.main.ollama_extract", return_value=[]):
+            found = self.process(cid)
+        dates = [field for field in found["fields"] if field["name"] == "Admission date"]
+        self.assertEqual([(f["page"], f["provider"]) for f in dates], [(1, "source-rule"), (2, "source-rule")])
+        self.assertEqual([conflict["field"] for conflict in found["conflicts"]], ["Admission date"])
+
     def test_ollama_assigns_groups_from_the_field_name(self):
         import json
         from app.main import ollama_extract

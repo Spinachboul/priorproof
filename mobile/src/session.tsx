@@ -16,7 +16,7 @@ const Context = createContext<SessionContext | null>(null);
 
 export function serverOrigin(value: string) {
   let url: URL;
-  try { url = new URL(value.trim()); } catch { throw new Error('Enter a complete server URL, such as http://192.168.1.20:8001.'); }
+  try { url = new URL(value.trim()); } catch { throw new Error('Enter a complete server URL, such as http://192.168.1.20:8000.'); }
   if (url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
     throw new Error('Use the server origin without a path, credentials or query.');
   }

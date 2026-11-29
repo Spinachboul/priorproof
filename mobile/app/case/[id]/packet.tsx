@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { randomUUID } from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { Image } from 'react-native';
 import { discard } from '../../../src/files';
+import { createFileId } from '../../../src/file-id';
 import { useAgent } from '../../../src/queries';
 import { useSession } from '../../../src/session';
 import { casePath } from '../../../src/types';
@@ -36,7 +36,7 @@ export default function Packet() {
     let directory: string | undefined;
     try {
       if (!(await Sharing.isAvailableAsync()) || !FileSystem.cacheDirectory) throw new Error('File sharing is unavailable on this device.');
-      directory = FileSystem.cacheDirectory + 'priorproof-draft-' + randomUUID();
+      directory = FileSystem.cacheDirectory + 'priorproof-draft-' + createFileId();
       await FileSystem.makeDirectoryAsync(directory);
       const result = await FileSystem.downloadAsync(session.server + path, directory + '/PriorProof_PreAuthorization_Draft.pdf', {
         headers: { Authorization: 'Bearer ' + session.token },

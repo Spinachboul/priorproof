@@ -1,12 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { randomUUID } from 'expo-crypto';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { discard, expired, uploadFile, type PendingFile } from '../../../src/files';
+import { createFileId } from '../../../src/file-id';
 import { useSession } from '../../../src/session';
 import { categories } from '../../../src/types';
 import { Body, Button, Card, colors, Heading, Loading, Problem, Screen, Title, message } from '../../../src/ui';
@@ -63,7 +63,7 @@ export default function Capture() {
         continue;
       }
       if (pick.owned) owned.current.add(pick.uri);
-      accepted.push({ ...pick, mime, id: randomUUID(), category: category && categories.includes(category) ? category : fallback });
+      accepted.push({ ...pick, mime, id: createFileId(), category: category && categories.includes(category) ? category : fallback });
     }
     setFiles(current => [...current, ...accepted]);
     if (rejected) setError('Choose up to eight PDF, PNG, or JPEG files. Convert HEIC images to JPEG first.');
@@ -94,7 +94,7 @@ export default function Capture() {
       if (retaking && mounted.current) {
         owned.current.add(image.uri);
         setFiles(current => current.map(item => item.id === retaking.id ? {
-          ...item, id: randomUUID(), uri: image.uri, name: 'capture-retake.jpg', mime: 'image/jpeg', owned: true,
+          ...item, id: createFileId(), uri: image.uri, name: 'capture-retake.jpg', mime: 'image/jpeg', owned: true,
         } : item));
         if (retaking.owned) { owned.current.delete(retaking.uri); void discard(retaking.uri); }
       } else {
@@ -191,7 +191,7 @@ export default function Capture() {
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 55, gap: 10 }}>
         <Heading>Document category</Heading>
         {categories.map(option => <Pressable key={option} accessibilityRole="button"
-          onPress={() => { setFiles(current => current.map(file => file.id === categoryFile ? { ...file, category: option, id: randomUUID() } : file)); setCategoryFile(null); }}
+          onPress={() => { setFiles(current => current.map(file => file.id === categoryFile ? { ...file, category: option, id: createFileId() } : file)); setCategoryFile(null); }}
           style={{ minHeight: 48, justifyContent: 'center', padding: 12, backgroundColor: colors.background }}>
           <Text style={{ fontSize: 16, color: colors.teal }}>{option}</Text>
         </Pressable>)}

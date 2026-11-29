@@ -339,6 +339,8 @@ NEXT_TELEMETRY_DISABLED=1 ./node_modules/.bin/next start --hostname "$LAN_IP" --
 
 ```bash
 cd mobile
+LAN_IP=$(ip -4 route get 1.1.1.1 | awk '{for(i=1;i<=NF;i++) if($i=="src") {print $(i+1);exit}}')
+: "${LAN_IP:?Set LAN_IP to your laptop’s Wi-Fi address}"
 EXPO_PUBLIC_API_URL="http://$LAN_IP:8000" npx expo start --go --lan
 ```
 

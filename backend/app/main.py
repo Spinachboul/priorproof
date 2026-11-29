@@ -1117,9 +1117,21 @@ def process_case(cid: str, provider_override=None, *, expected_revision=None, re
                 items = mock_extract(text)
             for item in items:
                 if validated_extraction(item, text):
-                    candidates.setdefault(field_identity(d["id"], page, item.name, item.value), (d, page, item))
+                    candidates.setdefault(field_identity(d["id"], page, item.name, item.value), (d, page, item, provider))
                 elif provider == "ollama":
                     unsupported.add((d["id"], page, item.name if item.name in FIELD_GROUPS else "Unrecognized field"))
+            if provider == "ollama":
+                # Keep explicit, parseable admission dates even when the model omits them.
+                for name, value, quote in source_facts(text):
+                    if name != "Admission date" or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", field_value_key(name, value)):
+                        continue
+                    try:
+                        datetime.strptime(field_value_key(name, value), "%Y-%m-%d")
+                    except ValueError:
+                        continue
+                    item = ExtractedField(group=FIELD_GROUPS[name], name=name, value=value, evidence=quote)
+                    key = field_identity(d["id"], page, name, value)
+                    candidates.setdefault(key, (d, page, item, "source-rule"))
 
     # Keep staff decisions keyed to the originally extracted fact, including
     # edits and rejections. Only replace obsolete, untouched machine proposals.
@@ -1149,13 +1161,13 @@ def process_case(cid: str, provider_override=None, *, expected_revision=None, re
                 c.execute("delete from fields where id=?", (row["id"],))
             else:
                 seen.add(key)
-                item = candidates[key][2]
+                _, _, item, field_provider = candidates[key]
                 c.execute("update fields set name=?,group_name=?,value=?,original=?,evidence=?,provider=? where id=?",
-                          (item.name, item.group, item.value, item.value, item.evidence, provider, row["id"]))
-        for key, (d, page, item) in candidates.items():
+                          (item.name, item.group, item.value, item.value, item.evidence, field_provider, row["id"]))
+        for key, (d, page, item, field_provider) in candidates.items():
             if key not in seen:
                 add_field(cid, item.group, item.name, item.value, d, page, item.evidence,
-                          item.confidence, connection=c, provider=provider)
+                          item.confidence, connection=c, provider=field_provider)
         active = c.execute(
             "select 1 from fields where case_id=? and review not in ('Rejected','Unable to Verify') limit 1",
             (cid,),

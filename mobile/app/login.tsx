@@ -6,13 +6,15 @@ import { Body, Button, Card, Heading, Input, Problem, Screen, message } from '..
 
 function defaultDemoServer() {
   const configured = process.env.EXPO_PUBLIC_API_URL;
-  if (configured) return configured;
+  if (configured) {
+    try { return serverOrigin(configured); } catch { /* Fall back to the LAN dev server. */ }
+  }
   const metroHost = Constants.expoConfig?.hostUri;
   if (!__DEV__ || !metroHost) return '';
   try {
     const { hostname } = new URL('http://' + metroHost);
     if (hostname === 'localhost' || hostname === '127.0.0.1') return '';
-    return serverOrigin(`http://${hostname}:8001`);
+    return serverOrigin(`http://${hostname}:8000`);
   } catch {
     return '';
   }
@@ -43,7 +45,7 @@ export default function Login() {
       <Card>
         <Input
           label="Backend URL"
-          placeholder="http://192.168.1.20:8001"
+          placeholder="http://192.168.1.20:8000"
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"
